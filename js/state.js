@@ -98,6 +98,12 @@ window.DAW = window.DAW || {};
   setSteps(snare, [1, 9]);
   setSteps(hat, [1, 5, 9, 13]);
 
+  // Drum sounds: a deep, boomy kick sitting a little louder than the rest.
+  kick.volume = 1;
+  kick.params = { tone: 0.2, decay: 0.9 };
+  snare.params = { tone: 0.42, decay: 0.64 };
+  hat.params = { tone: 0.5, decay: 0.67 };
+
   // Several notes starting together. pitch = MIDI number (C4 = 60, A4 = 69).
   const chord = (start, length, pitches) =>
     pitches.map((pitch) => ({ pitch, start, length }));
@@ -110,13 +116,13 @@ window.DAW = window.DAW || {};
   ];
   lead.notes = [
     ...chord(0, 3, [68, 70]),      // G#4 A#4
-    ...chord(3, 1, [72, 77]),      // C5 F5
-    ...chord(4, 4, [68, 73]),      // G#4 C#5
-    ...chord(4, 1, [78]),          // F#5 grace note
-    ...chord(8, 4, [68, 72]),      // G#4 C5
-    ...chord(11, 1, [80]),         // G#5 pickup
+    ...chord(3, 1, [65, 72, 77]),  // F4 C5 F5
+    ...chord(4, 4, [61, 73]),      // C#4 C#5
+    ...chord(4, 1, [66, 78]),      // F#4 F#5 grace notes
+    ...chord(8, 4, [60, 72]),      // C4 C5
+    ...chord(11, 1, [68, 80]),     // G#4 G#5 pickup
     ...chord(12, 4, [56, 68]),     // G#3 G#4 (G#3 sits below the roll's visible range)
-    ...chord(12, 1, [77]),         // F5
+    ...chord(12, 1, [65, 77]),     // F4 F5
   ];
 
   // Hand-tuned sounds: both synths start from a preset, then get tweaked.
