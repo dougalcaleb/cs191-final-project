@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini DAW</title>
+  <meta name="description" content="Sketch loops in the browser: drum step sequencer, piano roll and synth controls.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2316171d'/%3E%3Crect x='3' y='8' width='2' height='5' fill='%234fd1a5'/%3E%3Crect x='7' y='4' width='2' height='9' fill='%23f2b84b'/%3E%3Crect x='11' y='6' width='2' height='7' fill='%23c58cf2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="transport">
+    <h1 class="logo">Mini DAW</h1>
+
+    <button id="play-btn" class="play-btn" type="button" aria-label="Play" title="Play / Stop (Space)">
+      <span class="play-icon" aria-hidden="true"></span>
+    </button>
+
+    <div class="control">
+      <label for="bpm-input">BPM</label>
+      <input id="bpm-input" type="number" min="40" max="240" step="1">
+      <input id="bpm-slider" type="range" min="40" max="240" step="1" aria-label="BPM slider">
+    </div>
+
+    <div class="control">
+      <label for="master-vol">Master</label>
+      <input id="master-vol" type="range" min="0" max="1" step="0.01">
+    </div>
+
+    <label class="toggle">
+      <input id="metronome-toggle" type="checkbox">
+      <span>Metronome</span>
+    </label>
+
+    <div class="transport-end">
+      <span class="shortcut-hint"><kbd>Space</kbd> play / stop</span>
+      <button id="clear-btn" class="text-btn" type="button" title="Clear all drum steps and notes">Clear</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside id="track-panel" class="track-panel" aria-label="Selected track sound"></aside>
+
+    <main class="editor">
+      <section class="editor-section" aria-label="Drum step sequencer">
+        <h2 class="section-title">Drums</h2>
+        <div id="step-grid" class="step-grid"></div>
+      </section>
+      <section class="editor-section" aria-label="Piano roll">
+        <h2 class="section-title">Piano roll</h2>
+        <div id="piano-roll" class="piano-roll"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/state.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/scheduler.js"></script>
+  <script src="js/tracks.js"></script>
+  <script src="js/sequencer.js"></script>
+  <script src="js/pianoroll.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
