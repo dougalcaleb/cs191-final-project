@@ -174,14 +174,31 @@
   };
 
   // ---------- Synth voice ----------
-  // Oscillator -> lowpass filter -> attack/release envelope -> track channel.
+  // Oscillator -> lowpass filter -> ADSR envelope -> track channel.
+  const SYNTH_PEAK = 0.25;
+  const CURVE_RATE = 500;     // envelope points per second (2 ms apart)
+  const CURVE_MAX_POINTS = 8000;
+
+  const synthNoteListeners = []; // (track, time, gate) -> e.g. editor playhead
+  audio.onSynthNote = function (fn) { synthNoteListeners.push(fn); };
+
+  // Sample the shared envelope shape into an array Web Audio can play back.
+  // Covers the whole voice: note-on, through the held gate, to end of release.
+  function envelopeCurve(p, gate) {
+    const total = gate + p.release;
+    const n = Math.min(CURVE_MAX_POINTS, Math.max(16, Math.ceil(total * CURVE_RATE)));
+    const curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      curve[i] = SYNTH_PEAK * DAW.envelope.levelAt(p, (i / (n - 1)) * total, gate);
+    }
+    return curve;
+  }
+
   audio.playSynth = function (track, midi, time, duration) {
     const ctx = audio.ctx;
     const p = track.params;
-    const peak = 0.25;
-    const attack = Math.max(0.003, p.attack);
-    const release = Math.max(0.02, p.release);
-    const end = time + Math.max(duration, attack); // hold until the note ends
+    const gate = Math.max(0.01, duration);
+    const end = time + gate + p.release;
 
     const osc = ctx.createOscillator();
     osc.type = p.wave;
@@ -193,20 +210,20 @@
     filter.Q.value = 1;
 
     const env = ctx.createGain();
-    env.gain.setValueAtTime(0, time);
-    env.gain.linearRampToValueAtTime(peak, time + attack);
-    env.gain.setValueAtTime(peak, end);
-    env.gain.exponentialRampToValueAtTime(0.0001, end + release);
+    env.gain.value = 0;
+    env.gain.setValueCurveAtTime(envelopeCurve(p, gate), time, gate + p.release);
 
     osc.connect(filter).connect(env).connect(channelFor(track));
     osc.start(time);
-    osc.stop(end + release + 0.05);
+    osc.stop(end + 0.05);
+
+    for (const fn of synthNoteListeners) fn(track, time, gate);
   };
 
-  // Play a short note right now (clicking piano keys or placing notes).
-  audio.previewSynth = function (track, midi) {
+  // Play a note right now (clicking piano keys, placing notes, editing).
+  audio.previewSynth = function (track, midi, duration = 0.25) {
     const ctx = audio.ensureContext();
-    audio.playSynth(track, midi, ctx.currentTime + 0.01, 0.25);
+    audio.playSynth(track, midi, ctx.currentTime + 0.01, duration);
   };
 
   // ---------- Metronome ----------

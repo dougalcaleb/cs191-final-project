@@ -29,11 +29,28 @@ window.DAW = window.DAW || {};
   };
 
   // Synth sound presets. Picking one copies these into track.params,
-  // which the knobs (stage 4) can then tweak.
+  // which the knobs and envelope editor can then tweak.
+  //
+  // Envelope (ADSR): attack, decay and release are seconds; sustain is a
+  // level 0..1 of the peak. Each timed stage has a curve: 'linear' or 'exp'.
+  // Fields are kept flat (not nested) so the shallow copy `{ ...preset }`
+  // gives every track its own envelope instead of a shared object.
   DAW.PRESETS = {
-    bass: { wave: 'sawtooth', cutoff: 900, attack: 0.005, release: 0.12 },
-    lead: { wave: 'square', cutoff: 3200, attack: 0.01, release: 0.2 },
-    pad: { wave: 'triangle', cutoff: 2000, attack: 0.25, release: 0.6 },
+    bass: {
+      wave: 'sawtooth', cutoff: 900,
+      attack: 0.005, decay: 0.15, sustain: 0.7, release: 0.12,
+      attackCurve: 'linear', decayCurve: 'exp', releaseCurve: 'exp',
+    },
+    lead: {
+      wave: 'square', cutoff: 3200,
+      attack: 0.01, decay: 0.3, sustain: 0.6, release: 0.2,
+      attackCurve: 'linear', decayCurve: 'exp', releaseCurve: 'exp',
+    },
+    pad: {
+      wave: 'triangle', cutoff: 2000,
+      attack: 0.25, decay: 0.5, sustain: 0.8, release: 0.6,
+      attackCurve: 'linear', decayCurve: 'linear', releaseCurve: 'exp',
+    },
   };
 
   // Synth track. Notes: { pitch (MIDI number), start (step), length (steps) }.
@@ -58,10 +75,10 @@ window.DAW = window.DAW || {};
   const lead = DAW.createSynthTrack('Lead', 'lead', '#f28fb0', 4);
 
   DAW.project = {
-    bpm: 110,
+    bpm: 76,
     loopSteps: LOOP_STEPS,
     stepsPerBeat: 4,
-    masterVolume: 0.8,
+    masterVolume: 0.76,
     metronome: false,
     selectedTrackId: bass.id, // track shown in the sound panel
     rollTrackId: bass.id,     // synth track shown in the piano roll
@@ -74,31 +91,45 @@ window.DAW = window.DAW || {};
     ],
   };
 
-  // ---------- Demo loop (A minor) so Play works immediately ----------
+  // ---------- Demo loop so Play works immediately ----------
   const [kick, snare, hat] = DAW.project.tracks;
   const setSteps = (track, list) => list.forEach((i) => { track.steps[i] = true; });
-  setSteps(kick, [0, 8, 10]);
-  setSteps(snare, [4, 12]);
-  setSteps(hat, [0, 2, 4, 6, 8, 10, 12, 14, 15]);
+  setSteps(kick, [0, 3, 4, 7, 8, 11, 12]);
+  setSteps(snare, [1, 9]);
+  setSteps(hat, [1, 5, 9, 13]);
 
-  // pitch = MIDI number (A2 = 45, C3 = 48, A4 = 69, C5 = 72 ...)
+  // Several notes starting together. pitch = MIDI number (C4 = 60, A4 = 69).
+  const chord = (start, length, pitches) =>
+    pitches.map((pitch) => ({ pitch, start, length }));
+
   bass.notes = [
-    { pitch: 45, start: 0, length: 2 },  // A2
-    { pitch: 45, start: 3, length: 1 },  // A2
-    { pitch: 48, start: 6, length: 2 },  // C3
-    { pitch: 43, start: 8, length: 3 },  // G2
-    { pitch: 40, start: 12, length: 2 }, // E2
-    { pitch: 43, start: 14, length: 2 }, // G2
+    ...chord(0, 4, [37, 42, 49]),  // C#2 F#2 C#3
+    ...chord(4, 4, [34, 39, 46]),  // A#1 D#2 A#2
+    ...chord(8, 4, [36, 44, 48]),  // C2  G#2 C3
+    ...chord(12, 4, [37, 44, 49]), // C#2 G#2 C#3
   ];
   lead.notes = [
-    { pitch: 76, start: 0, length: 2 },  // E5
-    { pitch: 74, start: 2, length: 2 },  // D5
-    { pitch: 72, start: 4, length: 4 },  // C5
-    { pitch: 69, start: 8, length: 2 },  // A4
-    { pitch: 72, start: 10, length: 2 }, // C5
-    { pitch: 71, start: 12, length: 4 }, // B4
+    ...chord(0, 3, [68, 70]),      // G#4 A#4
+    ...chord(3, 1, [72, 77]),      // C5 F5
+    ...chord(4, 4, [68, 73]),      // G#4 C#5
+    ...chord(4, 1, [78]),          // F#5 grace note
+    ...chord(8, 4, [68, 72]),      // G#4 C5
+    ...chord(11, 1, [80]),         // G#5 pickup
+    ...chord(12, 4, [56, 68]),     // G#3 G#4 (G#3 sits below the roll's visible range)
+    ...chord(12, 1, [77]),         // F5
   ];
-  lead.volume = 0.5; // square waves are loud; sit the lead behind the beat
+
+  // Hand-tuned sounds: both synths start from a preset, then get tweaked.
+  bass.preset = 'custom';
+  Object.assign(bass.params, {
+    cutoff: 1024,
+    attack: 0.053, decay: 2, sustain: 0.4, release: 0.15,
+    attackCurve: 'linear', decayCurve: 'exp', releaseCurve: 'linear',
+  });
+
+  lead.preset = 'custom';
+  lead.params = { ...DAW.PRESETS.pad, attack: 0.029 }; // a pad with a snappier attack
+  lead.volume = 0.78;
 
   // ---------- Clear / undo helpers ----------
   DAW.hasPatterns = function () {

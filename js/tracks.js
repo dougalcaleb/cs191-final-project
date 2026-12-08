@@ -29,7 +29,6 @@
   const sliderFromCutoff = (f) => (Math.log(f / CUTOFF_MIN) / Math.log(CUTOFF_RATIO)) * 1000;
 
   const pct = (v) => `${Math.round(v * 100)}%`;
-  const ms = (v) => (v < 1 ? `${Math.round(v * 1000)} ms` : `${v.toFixed(2)} s`);
   const hz = (v) => (v < 1000 ? `${Math.round(v)} Hz` : `${(v / 1000).toFixed(1)} kHz`);
 
   function el(tag, className, text) {
@@ -199,18 +198,10 @@
           track.params.cutoff = cutoffFromSlider(v);
           markCustom();
         }));
-      panel.appendChild(sliderControl('Attack',
-        { min: 0, max: 1, step: 0.005, value: track.params.attack }, ms, (v) => {
-          track.params.attack = v;
-          markCustom();
-          return v;
-        }));
-      panel.appendChild(sliderControl('Release',
-        { min: 0.02, max: 2, step: 0.01, value: track.params.release }, ms, (v) => {
-          track.params.release = v;
-          markCustom();
-          return v;
-        }));
+      panel.appendChild(DAW.envelopeEditor.create(track, {
+        onChange: markCustom,
+        onPreview: (gate) => audio.previewSynth(track, previewPitch(track), gate),
+      }));
     }
 
     const preview = el('button', 'preview-btn', 'Preview sound');
@@ -226,7 +217,12 @@
     const track = DAW.findTrack(project.selectedTrackId);
     if (!track) return;
     if (track.kind === 'drum') audio.previewDrum(track);
-    else audio.previewSynth(track, 12 * (track.octave + 1) + 12); // C an octave up
+    else audio.previewSynth(track, previewPitch(track));
+  }
+
+  // C, one octave above the bottom of the track's piano roll range.
+  function previewPitch(track) {
+    return 12 * (track.octave + 1) + 12;
   }
 
   DAW.tracks = { selectTrack, muteSoloButtons, refresh, renderPanel };
